@@ -1,0 +1,194 @@
+version: '3.8'
+
+services:
+  # K6 Load Testing
+  k6:
+    image: grafana/k6:latest
+    environment:
+      - BASE_URL=http://app:8000
+      - ADMIN_KEY=super-secret-admin-key
+    volumes:
+      - ./k6-load-test.js:/scripts/k6-load-test.js:ro
+      - ./results:/results
+    command: >
+      run 
+      --scenario main_load
+      --summary-trend-stats "avg,min,med,max,p(90),p(95),p(99)"
+      --out json=/results/k6-docker-$(date +%Y%m%d-%H%M%S).json
+      /scripts/k6-load-test.js
+    depends_on:
+      app:
+        condition: service_healthy
+    profiles:
+      - k6
+
+  # Locust Master for distributed testing
+  locust-master:
+    image: locustio/locust:latest
+    environment:
+      - BASE_URL=http://app:8000
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locust-load-test.py:/mnt/locust/locust-load-test.py:ro
+      - ./results:/results
+    command: >
+      -f /mnt/locust/locust-load-test.py
+      --master
+      --web-host=0.0.0.0
+      --host=http://app:8000
+      --expect-workers=2
+    depends_on:
+      app:
+        condition: service_healthy
+    profiles:
+      - locust
+
+  # Locust Worker 1
+  locust-worker-1:
+    image: locustio/locust:latest
+    environment:
+      - BASE_URL=http://app:8000
+    volumes:
+      - ./locust-load-test.py:/mnt/locust/locust-load-test.py:ro
+    command: >
+      -f /mnt/locust/locust-load-test.py
+      --worker
+      --master-host=locust-master
+    depends_on:
+      - locust-master
+    profiles:
+      - locust
+
+  # Locust Worker 2
+  locust-worker-2:
+    image: locustio/locust:latest
+    environment:
+      - BASE_URL=http://app:8000
+    volumes:
+      - ./locust-load-test.py:/mnt/locust/locust-load-test.py:ro
+    command: >
+      -f /mnt/locust/locust-load-test.py
+      --worker
+      --master-host=locust-master
+    depends_on:
+      - locust-master
+    profiles:
+      - locust
+
+  # Locust Headless (for automated testing)
+  locust-headless:
+    image: locustio/locust:latest
+    environment:
+      - BASE_URL=http://app:8000
+    volumes:
+      - ./locust-load-test.py:/mnt/locust/locust-load-test.py:ro
+      - ./results:/results
+    command: >
+      -f /mnt/locust/locust-load-test.py
+      --headless
+      --users 100
+      --spawn-rate 10
+      --run-time 5m
+      --host=http://app:8000
+      --html /results/locust-docker-report.html
+      --csv /results/locust-docker-stats
+    depends_on:
+      app:
+        condition: service_healthy
+    profiles:
+      - locust-headless
+
+  # Monitoring with Grafana (optional)
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    profiles:
+      - monitoring
+
+  # Prometheus for metrics collection (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    profiles:
+      - monitoring
+
+  # Main application (from main docker-compose.yml)
+  app:
+    build: ..
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://orders_user:orders_password@postgres:5432/orders_db
+      - REDIS_URL=redis://redis:6379/0
+      - ADMIN_KEY=super-secret-admin-key
+      - PAYMENT_WEBHOOK_SECRET=super-secret-webhook-key
+      - LOG_LEVEL=info
+      - ENVIRONMENT=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../app:/app/app:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: orders_db
+      POSTGRES_USER: orders_user
+      POSTGRES_PASSWORD: orders_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orders_user -d orders_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  grafana_data:
+  prometheus_data:
