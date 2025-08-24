@@ -1,4 +1,3 @@
-
 import asyncio
 import hashlib
 import hmac
@@ -30,7 +29,7 @@ class PaymentService:
         logger.info(
             "Processing payment",
             order_id=str(payment_request.order_id),
-            amount=str(payment_request.amount)
+            amount=str(payment_request.amount),
         )
 
         # Simulate payment processing
@@ -40,7 +39,7 @@ class PaymentService:
             payment_id=payment_id,
             status=PaymentStatus.SUCCESS,
             order_id=payment_request.order_id,
-            amount=payment_request.amount
+            amount=payment_request.amount,
         )
 
         logger.info(
@@ -71,7 +70,7 @@ class PaymentService:
             status=PaymentStatus.SUCCESS,
             order_id=payment_request.order_id,
             amount=payment_request.amount,
-            failure_reason=None
+            failure_reason=None,
         )
 
         # Generate webhook signature
@@ -85,31 +84,25 @@ class PaymentService:
                     f"{self.base_url}/payments/callback",
                     headers={
                         "Content-Type": "application/json",
-                        "X-Signature": signature
+                        "X-Signature": signature,
                     },
                     content=payload,
-                    timeout=30.0
+                    timeout=30.0,
                 )
 
             logger.info(
                 "Webhook sent",
                 payment_id=payment_id,
                 status=webhook_data.status,
-                response_status=response.status_code
+                response_status=response.status_code,
             )
         except Exception as e:
-            logger.error(
-                "Failed to send webhook",
-                payment_id=payment_id,
-                error=str(e)
-            )
+            logger.error("Failed to send webhook", payment_id=payment_id, error=str(e))
 
     def _generate_webhook_signature(self, payload: str) -> str:
         """Generate HMAC signature for webhook."""
         signature = hmac.new(
-            settings.payment_webhook_secret.encode(),
-            payload.encode(),
-            hashlib.sha256
+            settings.payment_webhook_secret.encode(), payload.encode(), hashlib.sha256
         ).hexdigest()
         return f"sha256={signature}"
 

@@ -24,6 +24,7 @@ BASE_URL = "http://localhost:8000"
 test_products: list[dict[str, Any]] = []
 product_creation_completed = False
 
+
 class OrdersServiceUser(HttpUser):
     """
     Пользователь для нагрузочного тестирования Orders Service
@@ -35,12 +36,10 @@ class OrdersServiceUser(HttpUser):
     def on_start(self):
         """Инициализация пользователя"""
         self.admin_headers = {
-            'Content-Type': 'application/json',
-            'X-Admin-Key': ADMIN_KEY
+            "Content-Type": "application/json",
+            "X-Admin-Key": ADMIN_KEY,
         }
-        self.headers = {
-            'Content-Type': 'application/json'
-        }
+        self.headers = {"Content-Type": "application/json"}
 
         # Ждем создания тестовых продуктов
         self.wait_for_test_data()
@@ -55,27 +54,27 @@ class OrdersServiceUser(HttpUser):
     def browse_products(self):
         """Просмотр списка продуктов с различными параметрами"""
         params = {
-            'limit': random.randint(10, 30),
-            'is_active': 'true',
-            'sort_by': random.choice(['name', 'price', 'created_at']),
-            'sort_order': random.choice(['asc', 'desc'])
+            "limit": random.randint(10, 30),
+            "is_active": "true",
+            "sort_by": random.choice(["name", "price", "created_at"]),
+            "sort_order": random.choice(["asc", "desc"]),
         }
 
         # Добавляем поиск в 30% случаев
         if random.random() < 0.3:
-            params['q'] = random.choice(['Test', 'Product', 'Load'])
+            params["q"] = random.choice(["Test", "Product", "Load"])
 
         with self.client.get(
             "/products/",
             params=params,
             headers=self.headers,
             catch_response=True,
-            name="browse_products"
+            name="browse_products",
         ) as response:
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    if 'items' in data and len(data['items']) >= 0:
+                    if "items" in data and len(data["items"]) >= 0:
                         response.success()
                     else:
                         response.failure(f"Invalid response format: {data}")
@@ -94,39 +93,39 @@ class OrdersServiceUser(HttpUser):
 
         # Выбираем 1-3 случайных продукта
         num_items = random.randint(1, 3)
-        selected_products = random.sample(test_products, min(num_items, len(test_products)))
+        selected_products = random.sample(
+            test_products, min(num_items, len(test_products))
+        )
 
         order_items = []
         for product in selected_products:
-            order_items.append({
-                'product_id': product['id'],
-                'quantity': random.randint(1, 3)
-            })
+            order_items.append(
+                {"product_id": product["id"], "quantity": random.randint(1, 3)}
+            )
 
         order_data = {
-            'user_email': f'loadtest{random.randint(1, 10000)}@example.com',
-            'items': order_items
+            "user_email": f"loadtest{random.randint(1, 10000)}@example.com",
+            "items": order_items,
         }
 
         # Генерируем уникальный ключ идемпотентности
-        idempotency_key = f'load-test-{int(time.time() * 1000)}-{random.randint(1000, 9999)}'
+        idempotency_key = (
+            f"load-test-{int(time.time() * 1000)}-{random.randint(1000, 9999)}"
+        )
 
-        headers_with_key = {
-            **self.headers,
-            'Idempotency-Key': idempotency_key
-        }
+        headers_with_key = {**self.headers, "Idempotency-Key": idempotency_key}
 
         with self.client.post(
             "/orders/",
             json=order_data,
             headers=headers_with_key,
             catch_response=True,
-            name="create_order"
+            name="create_order",
         ) as response:
             if response.status_code == 201:
                 try:
                     data = response.json()
-                    if 'id' in data and 'status' in data:
+                    if "id" in data and "status" in data:
                         response.success()
                     else:
                         response.failure(f"Invalid order response: {data}")
@@ -145,15 +144,12 @@ class OrdersServiceUser(HttpUser):
     def check_health(self):
         """Проверка здоровья сервиса"""
         with self.client.get(
-            "/healthz",
-            headers=self.headers,
-            catch_response=True,
-            name="health_check"
+            "/healthz", headers=self.headers, catch_response=True, name="health_check"
         ) as response:
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    if data.get('status') == 'healthy':
+                    if data.get("status") == "healthy":
                         response.success()
                     else:
                         response.failure(f"Service unhealthy: {data}")
@@ -166,10 +162,7 @@ class OrdersServiceUser(HttpUser):
     def view_metrics(self):
         """Просмотр метрик"""
         with self.client.get(
-            "/metrics",
-            headers=self.headers,
-            catch_response=True,
-            name="view_metrics"
+            "/metrics", headers=self.headers, catch_response=True, name="view_metrics"
         ) as response:
             if response.status_code == 200:
                 try:
@@ -183,31 +176,31 @@ class OrdersServiceUser(HttpUser):
             else:
                 response.failure(f"HTTP {response.status_code}")
 
-    @task(5)   # 5% запросов
+    @task(5)  # 5% запросов
     def cursor_pagination_test(self):
         """Тестирование cursor пагинации"""
         # Первая страница
         with self.client.get(
             "/products/",
-            params={'limit': 5, 'sort_by': 'created_at'},
+            params={"limit": 5, "sort_by": "created_at"},
             headers=self.headers,
             catch_response=True,
-            name="cursor_pagination"
+            name="cursor_pagination",
         ) as response:
             if response.status_code == 200:
                 try:
                     data = response.json()
-                    if 'cursor' in data and data['cursor']:
+                    if "cursor" in data and data["cursor"]:
                         # Вторая страница с cursor
                         self.client.get(
                             "/products/",
                             params={
-                                'limit': 5,
-                                'sort_by': 'created_at',
-                                'cursor': data['cursor']
+                                "limit": 5,
+                                "sort_by": "created_at",
+                                "cursor": data["cursor"],
                             },
                             headers=self.headers,
-                            name="cursor_pagination_next"
+                            name="cursor_pagination_next",
                         )
                     response.success()
                 except json.JSONDecodeError:
@@ -233,24 +226,19 @@ class AdminUser(HttpUser):
 
         logger.info("🚀 Создание тестовых продуктов...")
 
-        admin_headers = {
-            'Content-Type': 'application/json',
-            'X-Admin-Key': ADMIN_KEY
-        }
+        admin_headers = {"Content-Type": "application/json", "X-Admin-Key": ADMIN_KEY}
 
         products = []
         for i in range(1, 21):  # Создаем 20 продуктов
             product_data = {
-                'name': f'Load Test Product {i}',
-                'price': round(random.uniform(10.0, 1000.0), 2),
-                'stock': 1000,  # Большой запас для нагрузочного теста
-                'is_active': True
+                "name": f"Load Test Product {i}",
+                "price": round(random.uniform(10.0, 1000.0), 2),
+                "stock": 1000,  # Большой запас для нагрузочного теста
+                "is_active": True,
             }
 
             response = self.client.post(
-                "/admin/products",
-                json=product_data,
-                headers=admin_headers
+                "/admin/products", json=product_data, headers=admin_headers
             )
 
             if response.status_code == 201:
@@ -291,9 +279,11 @@ def on_test_stop(environment, **kwargs):
     for name, stat in stats.entries.items():
         if isinstance(name, tuple):
             continue
-        logger.info(f"   {name}: {stat.num_requests} requests, "
-                   f"avg: {stat.avg_response_time:.2f}ms, "
-                   f"errors: {stat.num_failures}")
+        logger.info(
+            f"   {name}: {stat.num_requests} requests, "
+            f"avg: {stat.avg_response_time:.2f}ms, "
+            f"errors: {stat.num_failures}"
+        )
 
 
 @events.request_success.add_listener
@@ -304,7 +294,9 @@ def on_request_success(request_type, name, response_time, response_length, **kwa
 
 
 @events.request_failure.add_listener
-def on_request_failure(request_type, name, response_time, response_length, exception, **kwargs):
+def on_request_failure(
+    request_type, name, response_time, response_length, exception, **kwargs
+):
     """Обработчик неудачных запросов"""
     logger.error(f"❌ Ошибка {name}: {exception}")
 
@@ -312,16 +304,19 @@ def on_request_failure(request_type, name, response_time, response_length, excep
 # Конфигурация для различных сценариев нагрузки
 class ConstantLoadUser(OrdersServiceUser):
     """Постоянная нагрузка 100 RPS"""
+
     wait_time = between(0.1, 0.2)  # Более частые запросы
 
 
 class BurstLoadUser(OrdersServiceUser):
     """Пиковая нагрузка с быстрыми запросами"""
+
     wait_time = between(0.05, 0.1)  # Очень частые запросы
 
 
 class NormalLoadUser(OrdersServiceUser):
     """Обычная нагрузка с реалистичными паузами"""
+
     wait_time = between(1.0, 3.0)  # Реалистичные паузы пользователей
 
 

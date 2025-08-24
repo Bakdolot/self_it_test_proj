@@ -81,9 +81,9 @@ let testProducts = [];
 // Setup - создаем тестовые продукты перед нагрузкой
 export function setup() {
     console.log('🚀 Подготовка тестовых данных...');
-    
+
     const products = [];
-    
+
     // Создаем 20 тестовых продуктов
     for (let i = 1; i <= 20; i++) {
         const productData = {
@@ -92,13 +92,13 @@ export function setup() {
             stock: 1000, // Большой сток для нагрузочного теста
             is_active: true
         };
-        
+
         const response = http.post(
             `${BASE_URL}/admin/products`,
             JSON.stringify(productData),
             { headers: adminHeaders }
         );
-        
+
         if (response.status === 201) {
             products.push(response.json());
             console.log(`✅ Создан продукт ${i}/20`);
@@ -106,7 +106,7 @@ export function setup() {
             console.error(`❌ Ошибка создания продукта ${i}: ${response.status}`);
         }
     }
-    
+
     console.log(`🎯 Подготовлено ${products.length} продуктов для нагрузочного теста`);
     return { products: products };
 }
@@ -117,19 +117,19 @@ export default function(data) {
         console.error('❌ Нет тестовых продуктов для нагрузки');
         return;
     }
-    
+
     testProducts = data.products;
-    
+
     // Выбираем случайный сценарий для каждого VU
     const scenarios = [
         'browse_products',
-        'create_order', 
+        'create_order',
         'view_health',
         'browse_and_order'
     ];
-    
+
     const scenario = scenarios[Math.floor(Math.random() * scenarios.length)];
-    
+
     switch (scenario) {
         case 'browse_products':
             browseProducts();
@@ -144,7 +144,7 @@ export default function(data) {
             browseAndOrder();
             break;
     }
-    
+
     // Небольшая пауза между запросами
     sleep(Math.random() * 0.5);
 }
@@ -157,13 +157,13 @@ function browseProducts() {
         sort_by: ['name', 'price', 'created_at'][Math.floor(Math.random() * 3)],
         sort_order: ['asc', 'desc'][Math.floor(Math.random() * 2)]
     });
-    
+
     const startTime = Date.now();
     const response = http.get(`${BASE_URL}/products/?${params}`, { headers });
     const duration = Date.now() - startTime;
-    
+
     productListTime.add(duration);
-    
+
     const success = check(response, {
         'products list status 200': (r) => r.status === 200,
         'products list has items': (r) => {
@@ -175,18 +175,18 @@ function browseProducts() {
             }
         },
     });
-    
+
     errorRate.add(!success);
 }
 
 // Сценарий: Создание заказа
 function createOrder() {
     if (testProducts.length === 0) return;
-    
+
     // Выбираем 1-3 случайных продукта
     const numItems = Math.floor(Math.random() * 3) + 1;
     const selectedProducts = [];
-    
+
     for (let i = 0; i < numItems; i++) {
         const product = testProducts[Math.floor(Math.random() * testProducts.length)];
         selectedProducts.push({
@@ -194,17 +194,17 @@ function createOrder() {
             quantity: Math.floor(Math.random() * 3) + 1
         });
     }
-    
+
     const orderData = {
         user_email: `loadtest${Math.floor(Math.random() * 10000)}@example.com`,
         items: selectedProducts
     };
-    
+
     const orderHeaders = {
         ...headers,
         'Idempotency-Key': `load-test-${Date.now()}-${Math.random()}`
     };
-    
+
     const startTime = Date.now();
     const response = http.post(
         `${BASE_URL}/orders/`,
@@ -212,9 +212,9 @@ function createOrder() {
         { headers: orderHeaders }
     );
     const duration = Date.now() - startTime;
-    
+
     orderCreationTime.add(duration);
-    
+
     const success = check(response, {
         'order creation status': (r) => r.status === 201 || r.status === 409, // 409 для insufficient stock
         'order creation response has id': (r) => {
@@ -229,20 +229,20 @@ function createOrder() {
             return true; // 409 это ожидаемая ошибка при нехватке стока
         },
     });
-    
+
     if (response.status === 201) {
         successfulOrders.add(1);
     } else {
         failedOrders.add(1);
     }
-    
+
     errorRate.add(!success);
 }
 
 // Сценарий: Проверка здоровья
 function checkHealth() {
     const response = http.get(`${BASE_URL}/healthz`, { headers });
-    
+
     const success = check(response, {
         'health check status 200': (r) => r.status === 200,
         'health check response format': (r) => {
@@ -254,7 +254,7 @@ function checkHealth() {
             }
         },
     });
-    
+
     errorRate.add(!success);
 }
 
@@ -262,10 +262,10 @@ function checkHealth() {
 function browseAndOrder() {
     // Сначала просматриваем продукты
     browseProducts();
-    
+
     // Небольшая пауза (имитация пользователя)
     sleep(0.1);
-    
+
     // Затем создаем заказ
     createOrder();
 }
@@ -273,14 +273,14 @@ function browseAndOrder() {
 // Cleanup - очистка после тестов
 export function teardown(data) {
     console.log('🧹 Очистка тестовых данных...');
-    
+
     if (data && data.products) {
         console.log(`📊 Статистика теста:`);
         console.log(`   Продуктов создано: ${data.products.length}`);
         console.log(`   Успешных заказов: ${successfulOrders.count || 0}`);
         console.log(`   Неудачных заказов: ${failedOrders.count || 0}`);
     }
-    
+
     console.log('✅ Нагрузочный тест завершен');
 }
 

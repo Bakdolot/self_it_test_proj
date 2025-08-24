@@ -25,31 +25,24 @@ class OrderRepository(BaseRepository[Order]):
         """Get order with its items."""
         logger.info("Getting order with items", order_id=str(order_id))
         result = await self.session.execute(
-            select(Order)
-            .options(selectinload(Order.items))
-            .where(Order.id == order_id)
+            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
         )
         return result.scalar_one_or_none()
 
     async def create_order(
-        self,
-        user_email: str,
-        items_data: list[dict[str, Any]],
-        items_total: float
+        self, user_email: str, items_data: list[dict[str, Any]], items_total: float
     ) -> Order:
         """Create order with items."""
         logger.info(
             "Creating order",
             user_email=user_email,
             items_count=len(items_data),
-            total=items_total
+            total=items_total,
         )
 
         # Create order
         order = Order(
-            user_email=user_email,
-            status=OrderStatus.CREATED,
-            items_total=items_total
+            user_email=user_email, status=OrderStatus.CREATED, items_total=items_total
         )
         self.session.add(order)
         await self.session.flush()
@@ -60,7 +53,7 @@ class OrderRepository(BaseRepository[Order]):
                 order_id=order.id,
                 product_id=item_data["product_id"],
                 quantity=item_data["quantity"],
-                price_snapshot=item_data["price_snapshot"]
+                price_snapshot=item_data["price_snapshot"],
             )
             self.session.add(order_item)
 
@@ -69,9 +62,7 @@ class OrderRepository(BaseRepository[Order]):
 
         # Load items
         result = await self.session.execute(
-            select(Order)
-            .options(selectinload(Order.items))
-            .where(Order.id == order.id)
+            select(Order).options(selectinload(Order.items)).where(Order.id == order.id)
         )
         order_with_items = result.scalar_one()
 
@@ -79,24 +70,21 @@ class OrderRepository(BaseRepository[Order]):
         return order_with_items
 
     async def update_order_status(
-        self,
-        order_id: uuid.UUID,
-        status: OrderStatus,
-        payment_id: str | None = None
+        self, order_id: uuid.UUID, status: OrderStatus, payment_id: str | None = None
     ) -> Order:
         """Update order status."""
         logger.info(
             "Updating order status",
             order_id=str(order_id),
             status=status.value,
-            payment_id=payment_id
+            payment_id=payment_id,
         )
 
         order = await self.get_by_id(order_id)
         if not order:
             raise OrderNotFoundError(f"Order with ID {order_id} not found")
 
-        update_data = {"status": status.value if hasattr(status, 'value') else status}
+        update_data = {"status": status.value if hasattr(status, "value") else status}
         if payment_id:
             update_data["payment_id"] = payment_id
 
@@ -117,7 +105,9 @@ class OrderRepository(BaseRepository[Order]):
         )
         return list(result.scalars().all())
 
-    async def get_orders_by_status(self, status: OrderStatus, limit: int = 100) -> list[Order]:
+    async def get_orders_by_status(
+        self, status: OrderStatus, limit: int = 100
+    ) -> list[Order]:
         """Get orders by status."""
         logger.info("Getting orders by status", status=status.value, limit=limit)
         result = await self.session.execute(
@@ -137,7 +127,7 @@ class OrderRepository(BaseRepository[Order]):
         cancellable_statuses = [
             OrderStatus.CREATED,
             OrderStatus.RESERVED,
-            OrderStatus.PAYMENT_PENDING
+            OrderStatus.PAYMENT_PENDING,
         ]
         return order.status in cancellable_statuses
 

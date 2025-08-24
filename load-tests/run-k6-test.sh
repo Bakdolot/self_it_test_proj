@@ -77,7 +77,7 @@ case $PROFILE in
             --out json=results/k6-main-$(date +%Y%m%d-%H%M%S).json \
             k6-load-test.js
         ;;
-        
+
     "ramp")
         echo "📈 Запуск рамп-ап теста: плавное нарастание до 100 RPS"
         k6 run \
@@ -86,7 +86,7 @@ case $PROFILE in
             --out json=results/k6-ramp-$(date +%Y%m%d-%H%M%S).json \
             k6-load-test.js
         ;;
-        
+
     "stress")
         echo "💥 Запуск стресс-теста: 200 RPS на 2 минуты"
         k6 run \
@@ -95,7 +95,7 @@ case $PROFILE in
             --out json=results/k6-stress-$(date +%Y%m%d-%H%M%S).json \
             k6-load-test.js
         ;;
-        
+
     "smoke")
         echo "💨 Запуск дымового теста: 10 RPS на 1 минуту"
         k6 run \
@@ -106,7 +106,7 @@ case $PROFILE in
             --out json=results/k6-smoke-$(date +%Y%m%d-%H%M%S).json \
             k6-load-test.js
         ;;
-        
+
     "spike")
         echo "⚡ Запуск пикового теста: резкие скачки нагрузки"
         # Создаем временный файл с конфигурацией пикового теста
@@ -137,19 +137,19 @@ export const options = {
     },
 };
 EOF
-        
+
         # Объединяем конфигурацию с основным скриптом
         cat spike-config.js k6-load-test.js > spike-test.js
-        
+
         k6 run \
             --summary-trend-stats "avg,min,med,max,p(90),p(95),p(99)" \
             --out json=results/k6-spike-$(date +%Y%m%d-%H%M%S).json \
             spike-test.js
-        
+
         # Очищаем временные файлы
         rm -f spike-config.js spike-test.js
         ;;
-        
+
     *)
         echo "❌ Неизвестный профиль: $PROFILE"
         echo "Доступные профили: main, ramp, stress, smoke, spike"

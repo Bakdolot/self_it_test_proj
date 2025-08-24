@@ -1,5 +1,3 @@
-
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
@@ -35,7 +33,7 @@ class MetricsService:
         metrics = Metrics(
             total_orders=total_orders,
             outbox_pending=outbox_pending,
-            worker_errors=worker_errors
+            worker_errors=worker_errors,
         )
 
         logger.info("Metrics collected", metrics=metrics.model_dump())

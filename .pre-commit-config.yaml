@@ -1,3 +1,5 @@
+exclude: ^(alembic/|tests/)
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.5.0
@@ -25,9 +27,8 @@ repos:
     rev: v1.7.1
     hooks:
       - id: mypy
-        additional_dependencies: [pydantic, fastapi, sqlalchemy]
+        additional_dependencies: [pydantic, fastapi, sqlalchemy, types-redis]
         args: [--ignore-missing-imports, --no-strict-optional]
-        exclude: ^(alembic/|tests/)
 
   - repo: local
     hooks:

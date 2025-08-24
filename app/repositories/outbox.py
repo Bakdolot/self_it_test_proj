@@ -20,10 +20,7 @@ class OutboxRepository(BaseRepository[Outbox]):
         super().__init__(Outbox, session)
 
     async def create_event(
-        self,
-        event_type: str,
-        payload_json: str,
-        delay_seconds: int | None = None
+        self, event_type: str, payload_json: str, delay_seconds: int | None = None
     ) -> Outbox:
         """Create a new outbox event."""
         logger.info("Creating outbox event", event_type=event_type)
@@ -37,7 +34,7 @@ class OutboxRepository(BaseRepository[Outbox]):
             payload_json=payload_json,
             status=OutboxStatus.PENDING,
             attempts=0,
-            next_attempt_at=next_attempt_at
+            next_attempt_at=next_attempt_at,
         )
 
     async def get_pending_events(self, limit: int = 100) -> list[Outbox]:
@@ -50,7 +47,10 @@ class OutboxRepository(BaseRepository[Outbox]):
             .where(
                 and_(
                     Outbox.status == OutboxStatus.PENDING,
-                    (Outbox.next_attempt_at.is_(None) | (Outbox.next_attempt_at <= now))
+                    (
+                        Outbox.next_attempt_at.is_(None)
+                        | (Outbox.next_attempt_at <= now)
+                    ),
                 )
             )
             .order_by(Outbox.created_at.asc())
@@ -63,9 +63,7 @@ class OutboxRepository(BaseRepository[Outbox]):
         logger.info("Marking outbox event as sent", event_id=str(event_id))
 
         result = await self.session.execute(
-            update(Outbox)
-            .where(Outbox.id == event_id)
-            .values(status=OutboxStatus.SENT)
+            update(Outbox).where(Outbox.id == event_id).values(status=OutboxStatus.SENT)
         )
         return result.rowcount > 0
 
@@ -73,7 +71,7 @@ class OutboxRepository(BaseRepository[Outbox]):
         self,
         event_id: uuid.UUID,
         next_attempt_at: datetime | None = None,
-        max_attempts: int = 5
+        max_attempts: int = 5,
     ) -> bool:
         """Mark event as failed and schedule retry or mark as dead."""
         logger.info("Marking outbox event as failed", event_id=str(event_id))
@@ -90,7 +88,7 @@ class OutboxRepository(BaseRepository[Outbox]):
             logger.warning(
                 "Outbox event marked as dead after max attempts",
                 event_id=str(event_id),
-                attempts=new_attempts
+                attempts=new_attempts,
             )
             await self.session.execute(
                 update(Outbox)
@@ -98,7 +96,7 @@ class OutboxRepository(BaseRepository[Outbox]):
                 .values(
                     status=OutboxStatus.DEAD,
                     attempts=new_attempts,
-                    next_attempt_at=None
+                    next_attempt_at=None,
                 )
             )
         else:
@@ -107,15 +105,12 @@ class OutboxRepository(BaseRepository[Outbox]):
                 "Scheduling outbox event retry",
                 event_id=str(event_id),
                 attempts=new_attempts,
-                next_attempt_at=next_attempt_at
+                next_attempt_at=next_attempt_at,
             )
             await self.session.execute(
                 update(Outbox)
                 .where(Outbox.id == event_id)
-                .values(
-                    attempts=new_attempts,
-                    next_attempt_at=next_attempt_at
-                )
+                .values(attempts=new_attempts, next_attempt_at=next_attempt_at)
             )
 
         return True

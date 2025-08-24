@@ -1,5 +1,3 @@
-
-
 from datetime import datetime
 from typing import Annotated
 
@@ -21,16 +19,12 @@ async def health_check() -> HealthCheck:
     logger.info("Health check requested")
 
     return HealthCheck(
-        status="healthy",
-        timestamp=datetime.utcnow().isoformat(),
-        version="1.0.0"
+        status="healthy", timestamp=datetime.utcnow().isoformat(), version="1.0.0"
     )
 
 
 @router.get("/metrics", response_model=Metrics)
-async def get_metrics(
-    session: Annotated[AsyncSession, Depends(get_db)]
-) -> Metrics:
+async def get_metrics(session: Annotated[AsyncSession, Depends(get_db)]) -> Metrics:
     """Get application metrics in JSON format."""
     logger.info("Metrics requested")
 
@@ -50,7 +44,4 @@ async def get_prometheus_metrics(
     service = MetricsService(session)
     prometheus_text = await service.get_prometheus_metrics()
 
-    return Response(
-        content=prometheus_text,
-        media_type="text/plain"
-    )
+    return Response(content=prometheus_text, media_type="text/plain")

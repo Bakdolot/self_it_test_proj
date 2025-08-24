@@ -1,5 +1,3 @@
-
-
 from datetime import datetime, timedelta
 
 import redis.asyncio as redis
@@ -25,13 +23,10 @@ class RateLimitService:
     async def close(self) -> None:
         """Close Redis connection."""
         if self.redis:
-            await self.redis.aclose()
+            await self.redis.close()
 
     async def check_rate_limit(
-        self,
-        key: str,
-        limit: int | None = None,
-        window_seconds: int | None = None
+        self, key: str, limit: int | None = None, window_seconds: int | None = None
     ) -> bool:
         """
         Check rate limit using sliding window algorithm.
@@ -53,11 +48,7 @@ class RateLimitService:
         assert self.redis is not None
         async with self.redis.pipeline() as pipe:
             # Remove old entries
-            await pipe.zremrangebyscore(
-                redis_key,
-                0,
-                window_start.timestamp()
-            )
+            await pipe.zremrangebyscore(redis_key, 0, window_start.timestamp())
 
             # Count current requests in window
             await pipe.zcard(redis_key)
@@ -71,11 +62,13 @@ class RateLimitService:
                 key=key,
                 current_count=current_count,
                 limit=limit,
-                window_seconds=window_seconds
+                window_seconds=window_seconds,
             )
 
             if current_count >= limit:
-                logger.warning("Rate limit exceeded", key=key, count=current_count, limit=limit)
+                logger.warning(
+                    "Rate limit exceeded", key=key, count=current_count, limit=limit
+                )
                 return False
 
             # Add current request
@@ -85,10 +78,7 @@ class RateLimitService:
             return True
 
     async def enforce_rate_limit(
-        self,
-        key: str,
-        limit: int | None = None,
-        window_seconds: int | None = None
+        self, key: str, limit: int | None = None, window_seconds: int | None = None
     ) -> None:
         """
         Enforce rate limit - raises RateLimitExceededError if limit exceeded.
@@ -98,15 +88,12 @@ class RateLimitService:
                 f"Rate limit exceeded for key: {key}",
                 details={
                     "limit": limit or settings.rate_limit_requests,
-                    "window_seconds": window_seconds or settings.rate_limit_window
-                }
+                    "window_seconds": window_seconds or settings.rate_limit_window,
+                },
             )
 
     async def get_remaining_requests(
-        self,
-        key: str,
-        limit: int | None = None,
-        window_seconds: int | None = None
+        self, key: str, limit: int | None = None, window_seconds: int | None = None
     ) -> int:
         """Get remaining requests in current window."""
         if not limit:
@@ -124,11 +111,7 @@ class RateLimitService:
         # Remove old entries and count current
         assert self.redis is not None
         async with self.redis.pipeline() as pipe:
-            await pipe.zremrangebyscore(
-                redis_key,
-                0,
-                window_start.timestamp()
-            )
+            await pipe.zremrangebyscore(redis_key, 0, window_start.timestamp())
             await pipe.zcard(redis_key)
             results = await pipe.execute()
 

@@ -36,34 +36,34 @@ echo ""
 case $METHOD in
     "python")
         echo "🐍 Запуск Python генератора..."
-        
+
         # Проверяем что сервер запущен
         if ! curl -s http://localhost:8000/healthz > /dev/null; then
             echo "❌ Сервер не запущен на http://localhost:8000"
             echo "Запустите сервер: docker-compose up -d"
             exit 1
         fi
-        
+
         # Запускаем Python скрипт
         cd "$(dirname "$0")/.."
         python3 scripts/generate_data.py
         ;;
-        
+
     "sql")
         echo "🗄️  Запуск SQL генератора..."
-        
+
         # Проверяем что PostgreSQL запущен
         if ! docker-compose ps postgres | grep -q "Up"; then
             echo "❌ PostgreSQL не запущен"
             echo "Запустите: docker-compose up -d postgres"
             exit 1
         fi
-        
+
         # Выполняем SQL скрипт
         cd "$(dirname "$0")/.."
         docker-compose exec -T postgres psql -U orders_user -d orders_db -f /app/scripts/generate_test_data.sql
         ;;
-        
+
     *)
         echo "❌ Неизвестный метод: $METHOD"
         echo "Используйте: python или sql"

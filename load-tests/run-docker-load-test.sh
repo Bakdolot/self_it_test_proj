@@ -67,7 +67,7 @@ mkdir -p monitoring/prometheus
 # Создаем конфигурацию Prometheus если нужно
 if [[ "$MONITORING" == "true" ]]; then
     echo "📊 Настройка мониторинга..."
-    
+
     cat > monitoring/prometheus/prometheus.yml << 'EOF'
 global:
   scrape_interval: 15s
@@ -103,7 +103,7 @@ EOF
       },
       {
         "title": "Response Time",
-        "type": "graph", 
+        "type": "graph",
         "targets": [
           {
             "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
@@ -130,33 +130,33 @@ fi
 # Функция для запуска K6
 run_k6_test() {
     echo "🚀 Запуск K6 нагрузочного теста..."
-    
+
     # Запускаем базовую инфраструктуру
     docker compose -f docker-compose.load-test.yml up -d postgres redis app
-    
+
     echo "⏳ Ожидание готовности сервисов..."
     sleep 30
-    
+
     # Запускаем K6 тест
     if [[ "$MONITORING" == "true" ]]; then
         docker compose -f docker-compose.load-test.yml --profile k6 --profile monitoring up --abort-on-container-exit k6
     else
         docker compose -f docker-compose.load-test.yml --profile k6 up --abort-on-container-exit k6
     fi
-    
+
     echo "✅ K6 тест завершен"
 }
 
 # Функция для запуска Locust
 run_locust_test() {
     echo "🐝 Запуск Locust нагрузочного теста..."
-    
+
     # Запускаем базовую инфраструктуру
     docker compose -f docker-compose.load-test.yml up -d postgres redis app
-    
+
     echo "⏳ Ожидание готовности сервисов..."
     sleep 30
-    
+
     case $MODE in
         "headless")
             echo "🎯 Locust headless режим"
@@ -166,7 +166,7 @@ run_locust_test() {
                 docker compose -f docker-compose.load-test.yml --profile locust-headless up --abort-on-container-exit locust-headless
             fi
             ;;
-            
+
         "distributed")
             echo "🔄 Locust распределенный режим"
             if [[ "$MONITORING" == "true" ]]; then
@@ -184,7 +184,7 @@ run_locust_test() {
             echo ""
             echo "Нажмите Ctrl+C для остановки..."
             ;;
-            
+
         "web")
             echo "🌐 Locust Web UI режим"
             if [[ "$MONITORING" == "true" ]]; then
@@ -198,14 +198,14 @@ run_locust_test() {
             echo ""
             echo "Нажмите Ctrl+C для остановки..."
             ;;
-            
+
         *)
             echo "❌ Неизвестный режим для Locust: $MODE"
             echo "Доступные режимы: headless, distributed, web"
             exit 1
             ;;
     esac
-    
+
     echo "✅ Locust тест завершен"
 }
 
@@ -214,27 +214,27 @@ case $TOOL in
     "k6")
         run_k6_test
         ;;
-        
+
     "locust")
         run_locust_test
         ;;
-        
+
     "both")
         echo "🔄 Последовательный запуск K6 и Locust"
         echo ""
-        
+
         # Сначала K6
         run_k6_test
-        
+
         echo ""
         echo "⏳ Пауза между тестами..."
         sleep 10
-        
+
         # Затем Locust (только headless для автоматического режима)
         MODE="headless"
         run_locust_test
         ;;
-        
+
     *)
         echo "❌ Неизвестный инструмент: $TOOL"
         echo "Доступные инструменты: k6, locust, both"

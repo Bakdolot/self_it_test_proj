@@ -14,12 +14,12 @@ from app.services.products import ProductService
 
 
 @pytest.mark.asyncio
-async def test_create_product_admin(client: AsyncClient, admin_headers, sample_product_data):
+async def test_create_product_admin(
+    client: AsyncClient, admin_headers, sample_product_data
+):
     """Test creating a product via admin API."""
     response = await client.post(
-        "/admin/products",
-        json=sample_product_data,
-        headers=admin_headers
+        "/admin/products", json=sample_product_data, headers=admin_headers
     )
 
     assert response.status_code == 201
@@ -34,7 +34,9 @@ async def test_create_product_admin(client: AsyncClient, admin_headers, sample_p
 
 
 @pytest.mark.asyncio
-async def test_create_product_without_admin_key(client: AsyncClient, sample_product_data):
+async def test_create_product_without_admin_key(
+    client: AsyncClient, sample_product_data
+):
     """Test creating a product without admin key fails."""
     response = await client.post("/admin/products", json=sample_product_data)
 
@@ -42,33 +44,33 @@ async def test_create_product_without_admin_key(client: AsyncClient, sample_prod
 
 
 @pytest.mark.asyncio
-async def test_create_product_invalid_admin_key(client: AsyncClient, sample_product_data):
+async def test_create_product_invalid_admin_key(
+    client: AsyncClient, sample_product_data
+):
     """Test creating a product with invalid admin key fails."""
     response = await client.post(
         "/admin/products",
         json=sample_product_data,
-        headers={"X-Admin-Key": "invalid-key"}
+        headers={"X-Admin-Key": "invalid-key"},
     )
 
     assert response.status_code == 401
 
 
 @pytest.mark.asyncio
-async def test_create_duplicate_product_name(client: AsyncClient, admin_headers, sample_product_data):
+async def test_create_duplicate_product_name(
+    client: AsyncClient, admin_headers, sample_product_data
+):
     """Test creating products with duplicate names fails."""
     # Create first product
     response = await client.post(
-        "/admin/products",
-        json=sample_product_data,
-        headers=admin_headers
+        "/admin/products", json=sample_product_data, headers=admin_headers
     )
     assert response.status_code == 201
 
     # Try to create duplicate
     response = await client.post(
-        "/admin/products",
-        json=sample_product_data,
-        headers=admin_headers
+        "/admin/products", json=sample_product_data, headers=admin_headers
     )
     assert response.status_code == 409
 
@@ -78,9 +80,7 @@ async def test_update_product(client: AsyncClient, admin_headers, sample_product
     """Test updating a product."""
     # Create product first
     response = await client.post(
-        "/admin/products",
-        json=sample_product_data,
-        headers=admin_headers
+        "/admin/products", json=sample_product_data, headers=admin_headers
     )
     assert response.status_code == 201
     product = response.json()
@@ -88,9 +88,7 @@ async def test_update_product(client: AsyncClient, admin_headers, sample_product
     # Update product
     update_data = {"price": "149.99", "stock": 5}
     response = await client.patch(
-        f"/admin/products/{product['id']}",
-        json=update_data,
-        headers=admin_headers
+        f"/admin/products/{product['id']}", json=update_data, headers=admin_headers
     )
 
     assert response.status_code == 200
@@ -105,9 +103,7 @@ async def test_update_nonexistent_product(client: AsyncClient, admin_headers):
     """Test updating a non-existent product fails."""
     fake_id = str(uuid.uuid4())
     response = await client.patch(
-        f"/admin/products/{fake_id}",
-        json={"price": "99.99"},
-        headers=admin_headers
+        f"/admin/products/{fake_id}", json={"price": "99.99"}, headers=admin_headers
     )
 
     assert response.status_code == 404
@@ -207,13 +203,11 @@ async def test_cursor_pagination(client: AsyncClient, admin_headers):
             "name": f"Pagination Test Product {i+1:02d}",
             "price": 10.0 + i * 5,
             "stock": 10 + i,
-            "is_active": True
+            "is_active": True,
         }
 
         response = await client.post(
-            "/admin/products",
-            json=product_data,
-            headers=admin_headers
+            "/admin/products", json=product_data, headers=admin_headers
         )
         assert response.status_code == 201
         product_names.append(product_data["name"])
@@ -254,7 +248,9 @@ async def test_cursor_pagination(client: AsyncClient, admin_headers):
 
     price_page = response.json()
     prices = [item["price"] for item in price_page["items"]]
-    assert prices == sorted(prices), "Items should be sorted by price in ascending order"
+    assert prices == sorted(
+        prices
+    ), "Items should be sorted by price in ascending order"
 
     # Test descending order
     response = await client.get("/products/?limit=3&sort_by=price&sort_order=desc")
@@ -262,7 +258,9 @@ async def test_cursor_pagination(client: AsyncClient, admin_headers):
 
     desc_page = response.json()
     desc_prices = [item["price"] for item in desc_page["items"]]
-    assert desc_prices == sorted(desc_prices, reverse=True), "Items should be sorted by price in descending order"
+    assert desc_prices == sorted(
+        desc_prices, reverse=True
+    ), "Items should be sorted by price in descending order"
 
 
 @pytest.mark.asyncio
@@ -290,7 +288,9 @@ async def test_cursor_pagination_edge_cases(client: AsyncClient, admin_headers):
 
 
 @pytest.mark.asyncio
-async def test_cursor_pagination_different_sort_fields(client: AsyncClient, admin_headers):
+async def test_cursor_pagination_different_sort_fields(
+    client: AsyncClient, admin_headers
+):
     """Test cursor pagination with different sort fields."""
     # Create products with different attributes
     products_data = [
@@ -302,9 +302,7 @@ async def test_cursor_pagination_different_sort_fields(client: AsyncClient, admi
     for product_data in products_data:
         product_data["is_active"] = True
         response = await client.post(
-            "/admin/products",
-            json=product_data,
-            headers=admin_headers
+            "/admin/products", json=product_data, headers=admin_headers
         )
         assert response.status_code == 201
 
@@ -320,7 +318,9 @@ async def test_cursor_pagination_different_sort_fields(client: AsyncClient, admi
     assert response.status_code == 200
     stock_page = response.json()
     stocks = [item["stock"] for item in stock_page["items"]]
-    assert stocks == sorted(stocks, reverse=True), "Should be sorted by stock descending"
+    assert stocks == sorted(
+        stocks, reverse=True
+    ), "Should be sorted by stock descending"
 
     # Test cursor continuation with stock sorting
     if stock_page["has_more"] and stock_page["cursor"]:

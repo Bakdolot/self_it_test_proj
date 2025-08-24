@@ -38,7 +38,11 @@ async def async_session():
 
     async with AsyncTestSession() as session:
         # Clear database before each test
-        await session.execute(text("TRUNCATE TABLE order_items, orders, products, outbox, idempotency_keys RESTART IDENTITY CASCADE"))
+        await session.execute(
+            text(
+                "TRUNCATE TABLE order_items, orders, products, outbox, idempotency_keys RESTART IDENTITY CASCADE"
+            )
+        )
         await session.commit()
         yield session
 
@@ -48,6 +52,7 @@ async def async_session():
 @pytest_asyncio.fixture
 async def client(async_session):
     """Create test client with database session override."""
+
     async def get_test_db():
         yield async_session
 
@@ -68,12 +73,7 @@ def admin_headers():
 @pytest.fixture
 def sample_product_data():
     """Sample product data for testing."""
-    return {
-        "name": "Test Product",
-        "price": "99.99",
-        "stock": 10,
-        "is_active": True
-    }
+    return {"name": "Test Product", "price": "99.99", "stock": 10, "is_active": True}
 
 
 @pytest.fixture
@@ -82,9 +82,6 @@ def sample_order_data():
     return {
         "user_email": "test@example.com",
         "items": [
-            {
-                "product_id": "00000000-0000-0000-0000-000000000001",
-                "quantity": 2
-            }
-        ]
+            {"product_id": "00000000-0000-0000-0000-000000000001", "quantity": 2}
+        ],
     }

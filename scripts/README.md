@@ -27,7 +27,7 @@ docker-compose exec postgres psql -U orders_user -d orders_db -f /app/scripts/ge
 ### `generate_data.py`
 **Python скрипт для генерации через API**
 - ✅ Создает продукты через Admin API
-- ✅ Создает заказы через Public API  
+- ✅ Создает заказы через Public API
 - ✅ Использует идемпотентность
 - ✅ Генерирует реалистичные данные
 - ✅ Показывает прогресс и статистику
@@ -91,7 +91,7 @@ docker-compose exec postgres psql -U orders_user -d orders_db -f /app/scripts/ge
 - Stock от 1 до 100
 - 90% активных продуктов
 
-### Заказы  
+### Заказы
 - Реалистичные email адреса
 - Разные статусы (created, reserved, paid, shipped, delivered, canceled)
 - 1-3 товара в заказе
@@ -111,7 +111,7 @@ open http://localhost:8000/docs
 # Список продуктов
 curl http://localhost:8000/products/
 
-# Список заказов  
+# Список заказов
 curl http://localhost:8000/orders/
 
 # Статистика через API

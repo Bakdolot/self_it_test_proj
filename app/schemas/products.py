@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ProductBase(BaseModel):
     """Base product schema."""
+
     name: str = Field(..., max_length=255, description="Product name")
     price: Decimal = Field(..., gt=0, description="Product price")
     stock: int = Field(..., ge=0, description="Stock quantity")
@@ -17,11 +18,13 @@ class ProductBase(BaseModel):
 
 class ProductCreate(ProductBase):
     """Schema for creating a product."""
+
     pass
 
 
 class ProductUpdate(BaseModel):
     """Schema for updating a product."""
+
     price: Decimal | None = Field(None, gt=0, description="Product price")
     stock: int | None = Field(None, ge=0, description="Stock quantity")
     is_active: bool | None = Field(None, description="Is product active")
@@ -29,6 +32,7 @@ class ProductUpdate(BaseModel):
 
 class Product(ProductBase):
     """Product response schema."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -38,6 +42,7 @@ class Product(ProductBase):
 
 class ProductList(BaseModel):
     """Product list response schema."""
+
     items: list[Product]
     cursor: str | None = None
     has_more: bool = False

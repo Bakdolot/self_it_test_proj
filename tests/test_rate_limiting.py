@@ -20,9 +20,11 @@ class TestRateLimitingIntegration:
     async def client_with_redis_mock(self):
         """Create test client with mocked Redis for rate limiting."""
         # Mock the global rate_limit_service
-        with patch.object(rate_limit_service, 'check_rate_limit') as mock_check, \
-             patch.object(rate_limit_service, 'enforce_rate_limit') as mock_enforce:
-
+        with patch.object(
+            rate_limit_service, "check_rate_limit"
+        ) as mock_check, patch.object(
+            rate_limit_service, "enforce_rate_limit"
+        ) as mock_enforce:
             # By default, allow requests
             mock_check.return_value = True
             mock_enforce.return_value = None
@@ -40,9 +42,14 @@ class TestRateLimitingIntegration:
             "/orders/",
             json={
                 "user_email": "test@example.com",
-                "items": [{"product_id": "123e4567-e89b-12d3-a456-426614174000", "quantity": 1}]
+                "items": [
+                    {
+                        "product_id": "123e4567-e89b-12d3-a456-426614174000",
+                        "quantity": 1,
+                    }
+                ],
             },
-            headers={"Idempotency-Key": "test-rate-limit-1"}
+            headers={"Idempotency-Key": "test-rate-limit-1"},
         )
 
         # Should call rate limiting
@@ -59,17 +66,21 @@ class TestRateLimitingIntegration:
 
         # Mock rate limit exceeded
         mock_enforce.side_effect = RateLimitExceededError(
-            "Rate limit exceeded",
-            details={"limit": 5, "window_seconds": 60}
+            "Rate limit exceeded", details={"limit": 5, "window_seconds": 60}
         )
 
         response = await client.post(
             "/orders/",
             json={
                 "user_email": "test@example.com",
-                "items": [{"product_id": "123e4567-e89b-12d3-a456-426614174000", "quantity": 1}]
+                "items": [
+                    {
+                        "product_id": "123e4567-e89b-12d3-a456-426614174000",
+                        "quantity": 1,
+                    }
+                ],
             },
-            headers={"Idempotency-Key": "test-rate-limit-exceed"}
+            headers={"Idempotency-Key": "test-rate-limit-exceed"},
         )
 
         assert response.status_code == 429
@@ -85,9 +96,14 @@ class TestRateLimitingIntegration:
             "/orders/",
             json={
                 "user_email": "user1@example.com",
-                "items": [{"product_id": "123e4567-e89b-12d3-a456-426614174000", "quantity": 1}]
+                "items": [
+                    {
+                        "product_id": "123e4567-e89b-12d3-a456-426614174000",
+                        "quantity": 1,
+                    }
+                ],
             },
-            headers={"Idempotency-Key": "test-rate-limit-user1"}
+            headers={"Idempotency-Key": "test-rate-limit-user1"},
         )
 
         # Second user
@@ -95,9 +111,14 @@ class TestRateLimitingIntegration:
             "/orders/",
             json={
                 "user_email": "user2@example.com",
-                "items": [{"product_id": "123e4567-e89b-12d3-a456-426614174000", "quantity": 1}]
+                "items": [
+                    {
+                        "product_id": "123e4567-e89b-12d3-a456-426614174000",
+                        "quantity": 1,
+                    }
+                ],
             },
-            headers={"Idempotency-Key": "test-rate-limit-user2"}
+            headers={"Idempotency-Key": "test-rate-limit-user2"},
         )
 
         # Verify different rate limit keys were used
@@ -111,7 +132,9 @@ class TestRateLimitingIntegration:
         assert call_args_1 != call_args_2
 
     @pytest.mark.asyncio
-    async def test_rate_limiting_sliding_window_simulation(self, client_with_redis_mock):
+    async def test_rate_limiting_sliding_window_simulation(
+        self, client_with_redis_mock
+    ):
         """Test rate limiting sliding window behavior simulation."""
         client, mock_check, mock_enforce = client_with_redis_mock
 
@@ -135,9 +158,14 @@ class TestRateLimitingIntegration:
                 "/orders/",
                 json={
                     "user_email": "sliding-test@example.com",
-                    "items": [{"product_id": "123e4567-e89b-12d3-a456-426614174000", "quantity": 1}]
+                    "items": [
+                        {
+                            "product_id": "123e4567-e89b-12d3-a456-426614174000",
+                            "quantity": 1,
+                        }
+                    ],
                 },
-                headers={"Idempotency-Key": f"sliding-test-{i}"}
+                headers={"Idempotency-Key": f"sliding-test-{i}"},
             )
 
             if response.status_code == 429:
@@ -197,15 +225,21 @@ class TestRateLimitingRealRedis:
 
         # First 3 requests should be allowed
         for i in range(3):
-            result = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+            result = await real_rate_limiter.check_rate_limit(
+                key, limit=limit, window_seconds=window
+            )
             assert result is True, f"Request {i+1} should be allowed"
 
         # 4th request should be denied
-        result = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result is False, "4th request should be denied"
 
         # Check remaining requests
-        remaining = await real_rate_limiter.get_remaining_requests(key, limit=limit, window_seconds=window)
+        remaining = await real_rate_limiter.get_remaining_requests(
+            key, limit=limit, window_seconds=window
+        )
         assert remaining == 0, "Should have 0 remaining requests"
 
     @pytest.mark.asyncio
@@ -216,21 +250,29 @@ class TestRateLimitingRealRedis:
         window = 2  # 2 seconds
 
         # Make 2 requests
-        result1 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
-        result2 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result1 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
+        result2 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
 
         assert result1 is True, "First request should be allowed"
         assert result2 is True, "Second request should be allowed"
 
         # 3rd request should be denied
-        result3 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result3 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result3 is False, "Third request should be denied"
 
         # Wait for window to expire
         await asyncio.sleep(3)
 
         # Should be allowed again
-        result4 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result4 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result4 is True, "Request after window expiry should be allowed"
 
     @pytest.mark.asyncio
@@ -241,18 +283,24 @@ class TestRateLimitingRealRedis:
         window = 60
 
         # Use up the limit
-        result1 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result1 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result1 is True, "First request should be allowed"
 
         # Should be denied
-        result2 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result2 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result2 is False, "Second request should be denied"
 
         # Reset the limit
         await real_rate_limiter.reset_rate_limit(key)
 
         # Should be allowed again
-        result3 = await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        result3 = await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
         assert result3 is True, "Request after reset should be allowed"
 
     @pytest.mark.asyncio
@@ -263,12 +311,18 @@ class TestRateLimitingRealRedis:
         window = 60
 
         # First two requests should pass
-        await real_rate_limiter.enforce_rate_limit(key, limit=limit, window_seconds=window)
-        await real_rate_limiter.enforce_rate_limit(key, limit=limit, window_seconds=window)
+        await real_rate_limiter.enforce_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
+        await real_rate_limiter.enforce_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
 
         # Third should raise exception
         with pytest.raises(RateLimitExceededError) as exc_info:
-            await real_rate_limiter.enforce_rate_limit(key, limit=limit, window_seconds=window)
+            await real_rate_limiter.enforce_rate_limit(
+                key, limit=limit, window_seconds=window
+            )
 
         assert f"Rate limit exceeded for key: {key}" in str(exc_info.value)
         assert exc_info.value.details["limit"] == limit
@@ -282,14 +336,22 @@ class TestRateLimitingRealRedis:
         window = 60
 
         # Initially should have full limit
-        remaining = await real_rate_limiter.get_remaining_requests(key, limit=limit, window_seconds=window)
+        remaining = await real_rate_limiter.get_remaining_requests(
+            key, limit=limit, window_seconds=window
+        )
         assert remaining == limit, f"Should start with {limit} remaining requests"
 
         # After 2 requests, should have 3 remaining
-        await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
-        await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+        await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
+        await real_rate_limiter.check_rate_limit(
+            key, limit=limit, window_seconds=window
+        )
 
-        remaining = await real_rate_limiter.get_remaining_requests(key, limit=limit, window_seconds=window)
+        remaining = await real_rate_limiter.get_remaining_requests(
+            key, limit=limit, window_seconds=window
+        )
         assert remaining == 3, "Should have 3 remaining requests after 2 used"
 
     @pytest.mark.asyncio
@@ -301,7 +363,9 @@ class TestRateLimitingRealRedis:
 
         async def make_request():
             try:
-                return await real_rate_limiter.check_rate_limit(key, limit=limit, window_seconds=window)
+                return await real_rate_limiter.check_rate_limit(
+                    key, limit=limit, window_seconds=window
+                )
             except Exception:
                 return False
 
@@ -315,9 +379,13 @@ class TestRateLimitingRealRedis:
 
         # Due to race conditions, we might have more than the limit successful
         # But we should have at least some rate limiting happening
-        assert successful_count >= limit, f"Should have at least {limit} successful requests"
+        assert (
+            successful_count >= limit
+        ), f"Should have at least {limit} successful requests"
         assert successful_count <= 15, "Should not exceed total requests"
-        assert failed_count >= 0, "Should have some failed requests (race conditions possible)"
+        assert (
+            failed_count >= 0
+        ), "Should have some failed requests (race conditions possible)"
 
         # The total should add up
         assert successful_count + failed_count == 15, "Total should be 15"

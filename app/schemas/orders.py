@@ -11,12 +11,14 @@ from app.db.models import OrderStatus
 
 class OrderItemCreate(BaseModel):
     """Schema for creating an order item."""
+
     product_id: uuid.UUID = Field(..., description="Product ID")
     quantity: int = Field(..., gt=0, description="Quantity")
 
 
 class OrderItem(BaseModel):
     """Order item response schema."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -27,12 +29,14 @@ class OrderItem(BaseModel):
 
 class OrderCreate(BaseModel):
     """Schema for creating an order."""
+
     user_email: EmailStr = Field(..., description="User email")
     items: list[OrderItemCreate] = Field(..., min_length=1, description="Order items")
 
 
 class Order(BaseModel):
     """Order response schema."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -47,4 +51,5 @@ class Order(BaseModel):
 
 class OrderCancel(BaseModel):
     """Schema for canceling an order."""
+
     reason: str | None = Field(None, max_length=500, description="Cancellation reason")

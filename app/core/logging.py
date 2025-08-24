@@ -8,7 +8,7 @@ from contextvars import ContextVar
 import structlog
 
 # Context variable for request ID
-request_id_ctx: ContextVar[str] = ContextVar('request_id', default='')
+request_id_ctx: ContextVar[str] = ContextVar("request_id", default="")
 
 
 def configure_logging(log_level: str = "INFO") -> None:
@@ -25,7 +25,7 @@ def configure_logging(log_level: str = "INFO") -> None:
             structlog.processors.StackInfoRenderer(),
             structlog.processors.format_exc_info,
             structlog.processors.UnicodeDecoder(),
-            structlog.processors.JSONRenderer()
+            structlog.processors.JSONRenderer(),
         ],
         context_class=dict,
         logger_factory=structlog.stdlib.LoggerFactory(),

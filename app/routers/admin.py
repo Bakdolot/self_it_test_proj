@@ -1,5 +1,3 @@
-
-
 import uuid
 from typing import Annotated
 
@@ -23,10 +21,11 @@ async def verify_admin_key(
 ) -> None:
     """Verify admin API key."""
     if x_admin_key != settings.admin_secret:
-        logger.warning("Invalid admin key provided", provided_key=x_admin_key[:10] + "...")
+        logger.warning(
+            "Invalid admin key provided", provided_key=x_admin_key[:10] + "..."
+        )
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid admin key"
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid admin key"
         )
 
 
@@ -37,13 +36,13 @@ async def verify_admin_key(
     responses={
         400: {"model": ErrorResponse, "description": "Validation error"},
         401: {"model": ErrorResponse, "description": "Unauthorized"},
-        409: {"model": ErrorResponse, "description": "Product name already exists"}
-    }
+        409: {"model": ErrorResponse, "description": "Product name already exists"},
+    },
 )
 async def create_product(
     product_data: ProductCreate,
     session: Annotated[AsyncSession, Depends(get_db)],
-    _: Annotated[None, Depends(verify_admin_key)]
+    _: Annotated[None, Depends(verify_admin_key)],
 ) -> Product:
     """Create a new product."""
     logger.info("Admin creating product", name=product_data.name)
@@ -58,16 +57,13 @@ async def create_product(
 
     except ValueError as e:
         logger.error("Product creation failed", error=str(e))
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         logger.error("Unexpected error creating product", error=str(e))
         await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Internal server error"
+            detail="Internal server error",
         )
 
 
@@ -77,14 +73,14 @@ async def create_product(
     responses={
         400: {"model": ErrorResponse, "description": "Validation error"},
         401: {"model": ErrorResponse, "description": "Unauthorized"},
-        404: {"model": ErrorResponse, "description": "Product not found"}
-    }
+        404: {"model": ErrorResponse, "description": "Product not found"},
+    },
 )
 async def update_product(
     product_id: uuid.UUID,
     product_data: ProductUpdate,
     session: Annotated[AsyncSession, Depends(get_db)],
-    _: Annotated[None, Depends(verify_admin_key)]
+    _: Annotated[None, Depends(verify_admin_key)],
 ) -> Product:
     """Update a product."""
     logger.info("Admin updating product", product_id=str(product_id))
@@ -99,14 +95,11 @@ async def update_product(
 
     except ProductNotFoundError as e:
         logger.error("Product not found for update", product_id=str(product_id))
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e)
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except Exception as e:
         logger.error("Unexpected error updating product", error=str(e))
         await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Internal server error"
+            detail="Internal server error",
         )

@@ -1,5 +1,3 @@
-
-
 import base64
 import uuid
 
@@ -29,7 +27,7 @@ class ProductService:
             name=product_data.name,
             price=float(product_data.price),
             stock=product_data.stock,
-            is_active=product_data.is_active
+            is_active=product_data.is_active,
         )
         return Product.model_validate(db_product)
 
@@ -43,7 +41,9 @@ class ProductService:
 
         return Product.model_validate(db_product)
 
-    async def update_product(self, product_id: uuid.UUID, product_data: ProductUpdate) -> Product:
+    async def update_product(
+        self, product_id: uuid.UUID, product_data: ProductUpdate
+    ) -> Product:
         """Update product."""
         logger.info("Updating product", product_id=str(product_id))
 
@@ -69,7 +69,7 @@ class ProductService:
         cursor: str | None = None,
         limit: int = 20,
         sort_by: str = "created_at",
-        sort_order: str = "desc"
+        sort_order: str = "desc",
     ) -> ProductList:
         """Search products with cursor-based pagination."""
         logger.info(
@@ -77,7 +77,7 @@ class ProductService:
             query=q,
             is_active=is_active,
             cursor=cursor,
-            limit=limit
+            limit=limit,
         )
 
         # Fetch one extra to check if there are more
@@ -87,7 +87,7 @@ class ProductService:
             limit=limit,
             cursor=cursor,
             sort_by=sort_by,
-            sort_order=sort_order
+            sort_order=sort_order,
         )
 
         has_more = len(db_products) > limit
@@ -102,15 +102,15 @@ class ProductService:
             last_product = products[-1]
             cursor_data = {
                 "id": str(last_product.id),
-                "sort_field": getattr(last_product, sort_by).isoformat() if hasattr(getattr(last_product, sort_by), 'isoformat') else str(getattr(last_product, sort_by))
+                "sort_field": getattr(last_product, sort_by).isoformat()
+                if hasattr(getattr(last_product, sort_by), "isoformat")
+                else str(getattr(last_product, sort_by)),
             }
-            next_cursor = base64.b64encode(safe_json_dumps(cursor_data).encode()).decode()
+            next_cursor = base64.b64encode(
+                safe_json_dumps(cursor_data).encode()
+            ).decode()
 
-        return ProductList(
-            items=products,
-            cursor=next_cursor,
-            has_more=has_more
-        )
+        return ProductList(items=products, cursor=next_cursor, has_more=has_more)
 
     async def reserve_stock(self, product_id: uuid.UUID, quantity: int) -> bool:
         """Reserve stock for product."""
@@ -126,7 +126,9 @@ class ProductService:
                     f"Insufficient stock. Available: {product.stock}, Requested: {quantity}"
                 )
             if not product.is_active:
-                raise ProductNotFoundError(f"Product with ID {product_id} is not active")
+                raise ProductNotFoundError(
+                    f"Product with ID {product_id} is not active"
+                )
 
         return success
 
@@ -137,7 +139,9 @@ class ProductService:
 
     async def get_products_by_ids(self, product_ids: list[uuid.UUID]) -> list[Product]:
         """Get multiple products by IDs."""
-        logger.info("Getting products by IDs", product_ids=[str(pid) for pid in product_ids])
+        logger.info(
+            "Getting products by IDs", product_ids=[str(pid) for pid in product_ids]
+        )
 
         products = []
         for product_id in product_ids:

@@ -64,13 +64,15 @@ class OutboxWorker:
 
             await session.commit()
 
-    async def _process_event(self, session: AsyncSession, repo: OutboxRepository, event):
+    async def _process_event(
+        self, session: AsyncSession, repo: OutboxRepository, event
+    ):
         """Process a single outbox event."""
         logger.info(
             "Processing outbox event",
             event_id=str(event.id),
             event_type=event.event_type,
-            attempts=event.attempts
+            attempts=event.attempts,
         )
 
         try:
@@ -89,7 +91,7 @@ class OutboxWorker:
                 "Failed to process event",
                 event_id=str(event.id),
                 error=str(e),
-                attempts=event.attempts
+                attempts=event.attempts,
             )
 
             # Calculate next retry time with exponential backoff
@@ -98,9 +100,7 @@ class OutboxWorker:
             next_attempt_at = datetime.utcnow() + timedelta(seconds=delay_seconds)
 
             await repo.mark_as_failed(
-                event.id,
-                next_attempt_at,
-                max_attempts=settings.outbox_retry_attempts
+                event.id, next_attempt_at, max_attempts=settings.outbox_retry_attempts
             )
 
     async def _handle_order_created(self, event):
@@ -110,26 +110,20 @@ class OutboxWorker:
             order_id = payload["order_id"]
             total = payload["total"]
 
-            logger.info(
-                "Handling order created event",
-                order_id=order_id,
-                total=total
-            )
+            logger.info("Handling order created event", order_id=order_id, total=total)
 
             # Create payment request
             payment_request = PaymentRequest(
-                order_id=order_id,
-                amount=total,
-                currency="USD"
+                order_id=order_id, amount=total, currency="USD"
             )
 
             # Call fake payment endpoint
             async with httpx.AsyncClient() as client:
                 response = await client.post(
                     "http://localhost:8000/payments/_fake_payments",
-                    json=payment_request.model_dump(mode='json'),
+                    json=payment_request.model_dump(mode="json"),
                     headers={"Content-Type": "application/json"},
-                    timeout=30.0
+                    timeout=30.0,
                 )
                 response.raise_for_status()
 
@@ -138,7 +132,7 @@ class OutboxWorker:
             logger.info(
                 "Payment initiated successfully",
                 order_id=order_id,
-                payment_id=payment_data["payment_id"]
+                payment_id=payment_data["payment_id"],
             )
 
         except Exception as e:

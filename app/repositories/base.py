@@ -12,6 +12,7 @@ from app.core.logging import get_logger
 
 class HasId(Protocol):
     """Protocol for models with an ID attribute."""
+
     id: Any
 
 
@@ -28,7 +29,9 @@ class BaseRepository(Generic[ModelType]):
 
     async def get_by_id(self, entity_id: uuid.UUID) -> ModelType | None:
         """Get entity by ID."""
-        logger.info("Getting entity by ID", entity_id=str(entity_id), model=self.model.__name__)
+        logger.info(
+            "Getting entity by ID", entity_id=str(entity_id), model=self.model.__name__
+        )
         result = await self.session.execute(
             select(self.model).where(self.model.id == entity_id)  # type: ignore
         )
@@ -36,7 +39,12 @@ class BaseRepository(Generic[ModelType]):
 
     async def get_all(self, limit: int = 100, offset: int = 0) -> list[ModelType]:
         """Get all entities with pagination."""
-        logger.info("Getting all entities", model=self.model.__name__, limit=limit, offset=offset)
+        logger.info(
+            "Getting all entities",
+            model=self.model.__name__,
+            limit=limit,
+            offset=offset,
+        )
         result = await self.session.execute(
             select(self.model).limit(limit).offset(offset)
         )
@@ -53,7 +61,12 @@ class BaseRepository(Generic[ModelType]):
 
     async def update(self, entity_id: uuid.UUID, **kwargs) -> ModelType | None:
         """Update entity by ID."""
-        logger.info("Updating entity", entity_id=str(entity_id), model=self.model.__name__, data=kwargs)
+        logger.info(
+            "Updating entity",
+            entity_id=str(entity_id),
+            model=self.model.__name__,
+            data=kwargs,
+        )
         await self.session.execute(
             update(self.model)
             .where(self.model.id == entity_id)  # type: ignore
@@ -63,7 +76,9 @@ class BaseRepository(Generic[ModelType]):
 
     async def delete(self, entity_id: uuid.UUID) -> bool:
         """Delete entity by ID."""
-        logger.info("Deleting entity", entity_id=str(entity_id), model=self.model.__name__)
+        logger.info(
+            "Deleting entity", entity_id=str(entity_id), model=self.model.__name__
+        )
         result = await self.session.execute(
             delete(self.model).where(self.model.id == entity_id)  # type: ignore
         )

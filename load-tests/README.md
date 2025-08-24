@@ -80,7 +80,7 @@
 #### K6 профили:
 - **main**: 100 RPS на 5 минут
 - **ramp**: Плавное нарастание до 100 RPS
-- **stress**: 200 RPS на 2 минуты  
+- **stress**: 200 RPS на 2 минуты
 - **smoke**: 10 RPS на 1 минуту
 - **spike**: Резкие скачки нагрузки
 
@@ -103,7 +103,7 @@ ADMIN_KEY=super-secret-admin-key    # Ключ администратора
 K6_VUS=100                          # Количество виртуальных пользователей
 K6_DURATION=5m                      # Длительность теста
 
-# Locust специфичные  
+# Locust специфичные
 LOCUST_USERS=100                    # Количество пользователей
 LOCUST_SPAWN_RATE=10                # Скорость добавления пользователей/сек
 LOCUST_RUN_TIME=5m                  # Время выполнения
@@ -256,7 +256,7 @@ curl http://localhost:8000/healthz
 2. **Load Test** (Нормальная нагрузка)
    ```bash
    ./run-k6-test.sh main
-   # Или  
+   # Или
    ./run-locust-test.sh headless 100 10 5m
    ```
 
@@ -282,7 +282,7 @@ curl http://localhost:8000/healthz
 
 #### ✅ **Business targets:**
 - **Order Creation**: p90 < 1s
-- **Product Listing**: p95 < 200ms  
+- **Product Listing**: p95 < 200ms
 - **Stock Reservation**: Без гонок состояний
 - **Idempotency**: 100% корректная обработка
 
@@ -385,7 +385,7 @@ docker compose up -d
 # Проверка результатов
 if [ $? -eq 0 ]; then
     echo "✅ Load test passed"
-else  
+else
     echo "❌ Load test failed"
     exit 1
 fi

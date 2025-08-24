@@ -17,21 +17,21 @@ async def test_payment_webhook_success(client: AsyncClient, admin_headers):
         "name": "Payment Test Product",
         "price": "40.00",
         "stock": 3,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     product = response.json()
 
     order_data = {
         "user_email": "payment@example.com",
-        "items": [{"product_id": product["id"], "quantity": 1}]
+        "items": [{"product_id": product["id"], "quantity": 1}],
     }
 
     response = await client.post(
-        "/orders/",
-        json=order_data,
-        headers={"Idempotency-Key": "payment-webhook-test"}
+        "/orders/", json=order_data, headers={"Idempotency-Key": "payment-webhook-test"}
     )
     assert response.status_code == 201
     order = response.json()
@@ -41,20 +41,18 @@ async def test_payment_webhook_success(client: AsyncClient, admin_headers):
         "payment_id": "pay_test_success_123",
         "status": "success",
         "order_id": order["id"],
-        "amount": "40.00"
+        "amount": "40.00",
     }
 
     payload = str(webhook_data).replace("'", '"')  # Convert to JSON-like string
     signature = hmac.new(
-        settings.payment_webhook_secret.encode(),
-        payload.encode(),
-        hashlib.sha256
+        settings.payment_webhook_secret.encode(), payload.encode(), hashlib.sha256
     ).hexdigest()
 
     response = await client.post(
         "/payments/callback",
         json=webhook_data,
-        headers={"X-Signature": f"sha256={signature}"}
+        headers={"X-Signature": f"sha256={signature}"},
     )
 
     assert response.status_code == 200
@@ -74,22 +72,24 @@ async def test_payment_webhook_failure(client: AsyncClient, admin_headers):
         "name": "Payment Fail Test Product",
         "price": "25.00",
         "stock": 5,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     product = response.json()
     original_stock = product["stock"]  # Remember original stock (5)
 
     order_data = {
         "user_email": "paymentfail@example.com",
-        "items": [{"product_id": product["id"], "quantity": 2}]
+        "items": [{"product_id": product["id"], "quantity": 2}],
     }
 
     response = await client.post(
         "/orders/",
         json=order_data,
-        headers={"Idempotency-Key": "payment-fail-webhook-test"}
+        headers={"Idempotency-Key": "payment-fail-webhook-test"},
     )
     assert response.status_code == 201
     order = response.json()
@@ -100,20 +100,18 @@ async def test_payment_webhook_failure(client: AsyncClient, admin_headers):
         "status": "failed",
         "order_id": order["id"],
         "amount": "50.00",
-        "failure_reason": "Insufficient funds"
+        "failure_reason": "Insufficient funds",
     }
 
     payload = str(webhook_data).replace("'", '"')
     signature = hmac.new(
-        settings.payment_webhook_secret.encode(),
-        payload.encode(),
-        hashlib.sha256
+        settings.payment_webhook_secret.encode(), payload.encode(), hashlib.sha256
     ).hexdigest()
 
     response = await client.post(
         "/payments/callback",
         json=webhook_data,
-        headers={"X-Signature": f"sha256={signature}"}
+        headers={"X-Signature": f"sha256={signature}"},
     )
 
     assert response.status_code == 200
@@ -137,14 +135,14 @@ async def test_payment_webhook_invalid_signature(client: AsyncClient):
         "payment_id": "pay_test_invalid_789",
         "status": "success",
         "order_id": "00000000-0000-0000-0000-000000000001",
-        "amount": "100.00"
+        "amount": "100.00",
     }
 
     # Use wrong signature
     response = await client.post(
         "/payments/callback",
         json=webhook_data,
-        headers={"X-Signature": "sha256=invalid_signature"}
+        headers={"X-Signature": "sha256=invalid_signature"},
     )
 
     assert response.status_code == 400
@@ -157,7 +155,7 @@ async def test_payment_webhook_missing_signature(client: AsyncClient):
         "payment_id": "pay_test_missing_sig",
         "status": "success",
         "order_id": "00000000-0000-0000-0000-000000000001",
-        "amount": "100.00"
+        "amount": "100.00",
     }
 
     response = await client.post("/payments/callback", json=webhook_data)
@@ -171,7 +169,7 @@ async def test_fake_payment_endpoint(client: AsyncClient):
     payment_request = {
         "order_id": "00000000-0000-0000-0000-000000000001",
         "amount": "75.50",
-        "currency": "USD"
+        "currency": "USD",
     }
 
     response = await client.post("/payments/_fake_payments", json=payment_request)

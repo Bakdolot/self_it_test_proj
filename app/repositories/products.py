@@ -26,19 +26,16 @@ class ProductRepository(BaseRepository[Product]):
     async def get_by_name(self, name: str) -> Product | None:
         """Get product by name."""
         logger.info("Getting product by name", name=name)
-        result = await self.session.execute(
-            select(Product).where(Product.name == name)
-        )
+        result = await self.session.execute(select(Product).where(Product.name == name))
         return result.scalar_one_or_none()
 
-    async def create_product(self, name: str, price: float, stock: int, is_active: bool = True) -> Product:
+    async def create_product(
+        self, name: str, price: float, stock: int, is_active: bool = True
+    ) -> Product:
         """Create a new product."""
         try:
             return await self.create(
-                name=name,
-                price=price,
-                stock=stock,
-                is_active=is_active
+                name=name, price=price, stock=stock, is_active=is_active
             )
         except IntegrityError as e:
             logger.error("Product name already exists", name=name, error=str(e))
@@ -52,7 +49,9 @@ class ProductRepository(BaseRepository[Product]):
 
         updated_product = await self.update(product_id, **kwargs)
         if not updated_product:
-            raise ProductNotFoundError(f"Product with ID {product_id} not found after update")
+            raise ProductNotFoundError(
+                f"Product with ID {product_id} not found after update"
+            )
         return updated_product
 
     async def search_products(
@@ -62,7 +61,7 @@ class ProductRepository(BaseRepository[Product]):
         limit: int = 20,
         cursor: str | None = None,
         sort_by: str = "created_at",
-        sort_order: str = "desc"
+        sort_order: str = "desc",
     ) -> list[Product]:
         """Search products with filters and cursor-based pagination."""
         logger.info(
@@ -72,7 +71,7 @@ class ProductRepository(BaseRepository[Product]):
             limit=limit,
             cursor=cursor,
             sort_by=sort_by,
-            sort_order=sort_order
+            sort_order=sort_order,
         )
 
         stmt = select(Product)
@@ -97,11 +96,11 @@ class ProductRepository(BaseRepository[Product]):
 
                 # Convert cursor sort value to appropriate type
                 sort_field = getattr(Product, sort_by)
-                if sort_by in ['created_at', 'updated_at']:
+                if sort_by in ["created_at", "updated_at"]:
                     cursor_sort_value = datetime.fromisoformat(cursor_sort_value)
-                elif sort_by == 'price':
+                elif sort_by == "price":
                     cursor_sort_value = float(cursor_sort_value)
-                elif sort_by == 'stock':
+                elif sort_by == "stock":
                     cursor_sort_value = int(cursor_sort_value)
 
                 # Apply cursor condition
@@ -109,14 +108,18 @@ class ProductRepository(BaseRepository[Product]):
                     stmt = stmt.where(
                         or_(
                             sort_field < cursor_sort_value,
-                            and_(sort_field == cursor_sort_value, Product.id < cursor_id)
+                            and_(
+                                sort_field == cursor_sort_value, Product.id < cursor_id
+                            ),
                         )
                     )
                 else:
                     stmt = stmt.where(
                         or_(
                             sort_field > cursor_sort_value,
-                            and_(sort_field == cursor_sort_value, Product.id > cursor_id)
+                            and_(
+                                sort_field == cursor_sort_value, Product.id > cursor_id
+                            ),
                         )
                     )
 
@@ -143,14 +146,14 @@ class ProductRepository(BaseRepository[Product]):
 
         # Get product with lock
         result = await self.session.execute(
-            select(Product)
-            .where(Product.id == product_id)
-            .with_for_update()
+            select(Product).where(Product.id == product_id).with_for_update()
         )
         product = result.scalar_one_or_none()
 
         if not product:
-            logger.error("Product not found for stock reservation", product_id=str(product_id))
+            logger.error(
+                "Product not found for stock reservation", product_id=str(product_id)
+            )
             return False
 
         if not product.is_active:
@@ -162,7 +165,7 @@ class ProductRepository(BaseRepository[Product]):
                 "Insufficient stock",
                 product_id=str(product_id),
                 available=product.stock,
-                requested=quantity
+                requested=quantity,
             )
             return False
 
@@ -174,7 +177,7 @@ class ProductRepository(BaseRepository[Product]):
             "Stock reserved successfully",
             product_id=str(product_id),
             quantity=quantity,
-            remaining=product.stock
+            remaining=product.stock,
         )
         return True
 
@@ -183,14 +186,14 @@ class ProductRepository(BaseRepository[Product]):
         logger.info("Releasing stock", product_id=str(product_id), quantity=quantity)
 
         result = await self.session.execute(
-            select(Product)
-            .where(Product.id == product_id)
-            .with_for_update()
+            select(Product).where(Product.id == product_id).with_for_update()
         )
         product = result.scalar_one_or_none()
 
         if not product:
-            logger.error("Product not found for stock release", product_id=str(product_id))
+            logger.error(
+                "Product not found for stock release", product_id=str(product_id)
+            )
             return False
 
         # Return stock
@@ -201,6 +204,6 @@ class ProductRepository(BaseRepository[Product]):
             "Stock released successfully",
             product_id=str(product_id),
             quantity=quantity,
-            total=product.stock
+            total=product.stock,
         )
         return True

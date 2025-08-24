@@ -34,10 +34,7 @@ class IdempotencyRepository(BaseRepository[IdempotencyKey]):
         return result.scalar_one_or_none()
 
     async def create_idempotency_key(
-        self,
-        key: str,
-        request_data: str,
-        order_id: uuid.UUID
+        self, key: str, request_data: str, order_id: uuid.UUID
     ) -> IdempotencyKey:
         """Create idempotency key record."""
         request_hash = self._hash_request(request_data)
@@ -46,19 +43,13 @@ class IdempotencyRepository(BaseRepository[IdempotencyKey]):
 
         try:
             return await self.create(
-                key=key,
-                request_hash=request_hash,
-                order_id=order_id
+                key=key, request_hash=request_hash, order_id=order_id
             )
         except IntegrityError:
             logger.error("Idempotency key already exists", key=key)
             raise IdempotencyKeyConflictError("Idempotency key already exists")
 
-    async def check_idempotency(
-        self,
-        key: str,
-        request_data: str
-    ) -> uuid.UUID | None:
+    async def check_idempotency(self, key: str, request_data: str) -> uuid.UUID | None:
         """Check if request is idempotent and return order ID if exists."""
         logger.info("Checking idempotency", key=key)
 
@@ -73,7 +64,7 @@ class IdempotencyRepository(BaseRepository[IdempotencyKey]):
                 "Idempotency key conflict - different request data",
                 key=key,
                 existing_hash=existing.request_hash,
-                new_hash=request_hash
+                new_hash=request_hash,
             )
             raise IdempotencyKeyConflictError(
                 "Idempotency key already used with different request data"

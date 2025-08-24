@@ -8,7 +8,7 @@
 
 -- Генерация 100 продуктов
 INSERT INTO products (id, name, price, stock, is_active, created_at, updated_at)
-SELECT 
+SELECT
     gen_random_uuid() as id,
     'Product ' || LPAD(i::text, 3, '0') as name,
     (RANDOM() * 1000 + 10)::NUMERIC(12,2) as price,
@@ -20,7 +20,7 @@ FROM generate_series(1, 100) as i;
 
 -- Генерация 100 заказов с разными статусами
 INSERT INTO orders (id, user_email, status, items_total, payment_id, created_at, updated_at)
-SELECT 
+SELECT
     gen_random_uuid() as id,
     'user' || LPAD(i::text, 3, '0') || '@example.com' as user_email,
     (ARRAY['created', 'reserved', 'paid', 'shipped', 'delivered', 'canceled'])[(RANDOM() * 6 + 1)::INTEGER] as status,
@@ -32,7 +32,7 @@ FROM generate_series(1, 100) as i;
 
 -- Генерация order_items для каждого заказа (1-3 товара на заказ)
 INSERT INTO order_items (id, order_id, product_id, quantity, price, created_at, updated_at)
-SELECT 
+SELECT
     gen_random_uuid() as id,
     o.id as order_id,
     p.id as product_id,
@@ -49,14 +49,14 @@ CROSS JOIN LATERAL (
     LIMIT (RANDOM() * 3 + 1)::INTEGER
 ) p
 WHERE o.id IN (
-    SELECT id FROM orders 
-    ORDER BY RANDOM() 
+    SELECT id FROM orders
+    ORDER BY RANDOM()
     LIMIT 100
 );
 
 -- Генерация idempotency keys для некоторых заказов
 INSERT INTO idempotency_keys (id, key, request_hash, order_id, created_at, updated_at)
-SELECT 
+SELECT
     gen_random_uuid() as id,
     'key_' || substr(md5(random()::text), 1, 16) as key,
     substr(md5(random()::text), 1, 64) as request_hash,
@@ -69,7 +69,7 @@ LIMIT 50;
 
 -- Генерация outbox событий
 INSERT INTO outbox (id, event_type, payload_json, status, attempts, next_attempt_at, created_at, updated_at)
-SELECT 
+SELECT
     gen_random_uuid() as id,
     (ARRAY['order.created', 'order.paid', 'order.shipped', 'order.delivered', 'order.canceled'])[(RANDOM() * 5 + 1)::INTEGER] as event_type,
     json_build_object(
@@ -89,7 +89,7 @@ WHERE RANDOM() > 0.3
 LIMIT 70;
 
 -- Обновление items_total в orders на основе реальных order_items
-UPDATE orders 
+UPDATE orders
 SET items_total = (
     SELECT COALESCE(SUM(oi.quantity * oi.price), 0)
     FROM order_items oi
@@ -98,27 +98,27 @@ SET items_total = (
 WHERE id IN (SELECT DISTINCT order_id FROM order_items);
 
 -- Вывод статистики
-SELECT 
+SELECT
     'Products' as table_name,
     COUNT(*) as count
 FROM products
 UNION ALL
-SELECT 
+SELECT
     'Orders' as table_name,
     COUNT(*) as count
 FROM orders
 UNION ALL
-SELECT 
+SELECT
     'Order Items' as table_name,
     COUNT(*) as count
 FROM order_items
 UNION ALL
-SELECT 
+SELECT
     'Idempotency Keys' as table_name,
     COUNT(*) as count
 FROM idempotency_keys
 UNION ALL
-SELECT 
+SELECT
     'Outbox Events' as table_name,
     COUNT(*) as count
 FROM outbox

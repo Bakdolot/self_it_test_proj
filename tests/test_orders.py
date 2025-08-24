@@ -20,30 +20,25 @@ async def test_create_order_with_idempotency(client: AsyncClient, admin_headers)
         "name": "Test Product for Order",
         "price": "25.00",
         "stock": 10,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     assert response.status_code == 201
     product = response.json()
 
     # Create order
     order_data = {
         "user_email": "test@example.com",
-        "items": [
-            {
-                "product_id": product["id"],
-                "quantity": 2
-            }
-        ]
+        "items": [{"product_id": product["id"], "quantity": 2}],
     }
 
     idempotency_key = "test-order-123"
 
     response = await client.post(
-        "/orders/",
-        json=order_data,
-        headers={"Idempotency-Key": idempotency_key}
+        "/orders/", json=order_data, headers={"Idempotency-Key": idempotency_key}
     )
 
     assert response.status_code == 201
@@ -55,9 +50,7 @@ async def test_create_order_with_idempotency(client: AsyncClient, admin_headers)
 
     # Try to create the same order again with same idempotency key
     response = await client.post(
-        "/orders/",
-        json=order_data,
-        headers={"Idempotency-Key": idempotency_key}
+        "/orders/", json=order_data, headers={"Idempotency-Key": idempotency_key}
     )
 
     assert response.status_code == 201
@@ -66,45 +59,45 @@ async def test_create_order_with_idempotency(client: AsyncClient, admin_headers)
 
 
 @pytest.mark.asyncio
-async def test_create_order_idempotency_key_conflict(client: AsyncClient, admin_headers):
+async def test_create_order_idempotency_key_conflict(
+    client: AsyncClient, admin_headers
+):
     """Test idempotency key conflict with different request data."""
     # Create a product
     product_data = {
         "name": "Test Product for Conflict",
         "price": "30.00",
         "stock": 10,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     assert response.status_code == 201
     product = response.json()
 
     # Create first order
     order_data1 = {
         "user_email": "test@example.com",
-        "items": [{"product_id": product["id"], "quantity": 1}]
+        "items": [{"product_id": product["id"], "quantity": 1}],
     }
 
     idempotency_key = "conflict-test-456"
 
     response = await client.post(
-        "/orders/",
-        json=order_data1,
-        headers={"Idempotency-Key": idempotency_key}
+        "/orders/", json=order_data1, headers={"Idempotency-Key": idempotency_key}
     )
     assert response.status_code == 201
 
     # Try to create different order with same idempotency key
     order_data2 = {
         "user_email": "different@example.com",
-        "items": [{"product_id": product["id"], "quantity": 2}]
+        "items": [{"product_id": product["id"], "quantity": 2}],
     }
 
     response = await client.post(
-        "/orders/",
-        json=order_data2,
-        headers={"Idempotency-Key": idempotency_key}
+        "/orders/", json=order_data2, headers={"Idempotency-Key": idempotency_key}
     )
     assert response.status_code == 409  # Conflict
 
@@ -117,23 +110,25 @@ async def test_create_order_insufficient_stock(client: AsyncClient, admin_header
         "name": "Limited Stock Product",
         "price": "50.00",
         "stock": 2,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     assert response.status_code == 201
     product = response.json()
 
     # Try to order more than available
     order_data = {
         "user_email": "test@example.com",
-        "items": [{"product_id": product["id"], "quantity": 5}]
+        "items": [{"product_id": product["id"], "quantity": 5}],
     }
 
     response = await client.post(
         "/orders/",
         json=order_data,
-        headers={"Idempotency-Key": "insufficient-stock-test"}
+        headers={"Idempotency-Key": "insufficient-stock-test"},
     )
 
     assert response.status_code == 409
@@ -147,19 +142,21 @@ async def test_concurrent_stock_reservation(async_session: AsyncSession):
     order_service = OrderService(async_session)
 
     # Create a product with limited stock
-    product_data = ProductCreate(name="Concurrent Test Product", price="100.00", stock=1)
+    product_data = ProductCreate(
+        name="Concurrent Test Product", price="100.00", stock=1
+    )
     product = await product_service.create_product(product_data)
     await async_session.commit()
 
     # Create two orders for the same product simultaneously
     order_data1 = OrderCreate(
         user_email="user1@example.com",
-        items=[OrderItemCreate(product_id=product.id, quantity=1)]
+        items=[OrderItemCreate(product_id=product.id, quantity=1)],
     )
 
     order_data2 = OrderCreate(
         user_email="user2@example.com",
-        items=[OrderItemCreate(product_id=product.id, quantity=1)]
+        items=[OrderItemCreate(product_id=product.id, quantity=1)],
     )
 
     # Try to create both orders
@@ -191,21 +188,21 @@ async def test_get_order(client: AsyncClient, admin_headers):
         "name": "Get Order Test Product",
         "price": "15.00",
         "stock": 5,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     product = response.json()
 
     order_data = {
         "user_email": "gettest@example.com",
-        "items": [{"product_id": product["id"], "quantity": 1}]
+        "items": [{"product_id": product["id"], "quantity": 1}],
     }
 
     response = await client.post(
-        "/orders/",
-        json=order_data,
-        headers={"Idempotency-Key": "get-order-test"}
+        "/orders/", json=order_data, headers={"Idempotency-Key": "get-order-test"}
     )
     assert response.status_code == 201
     order = response.json()
@@ -235,21 +232,21 @@ async def test_cancel_order(client: AsyncClient, admin_headers):
         "name": "Cancel Test Product",
         "price": "20.00",
         "stock": 5,
-        "is_active": True
+        "is_active": True,
     }
 
-    response = await client.post("/admin/products", json=product_data, headers=admin_headers)
+    response = await client.post(
+        "/admin/products", json=product_data, headers=admin_headers
+    )
     product = response.json()
 
     order_data = {
         "user_email": "cancel@example.com",
-        "items": [{"product_id": product["id"], "quantity": 2}]
+        "items": [{"product_id": product["id"], "quantity": 2}],
     }
 
     response = await client.post(
-        "/orders/",
-        json=order_data,
-        headers={"Idempotency-Key": "cancel-order-test"}
+        "/orders/", json=order_data, headers={"Idempotency-Key": "cancel-order-test"}
     )
     assert response.status_code == 201
     order = response.json()

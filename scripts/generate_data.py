@@ -19,36 +19,118 @@ NUM_ORDERS = 100
 
 # Категории продуктов для разнообразия
 PRODUCT_CATEGORIES = [
-    "Electronics", "Clothing", "Books", "Home & Garden", "Sports",
-    "Beauty", "Toys", "Automotive", "Health", "Food"
+    "Electronics",
+    "Clothing",
+    "Books",
+    "Home & Garden",
+    "Sports",
+    "Beauty",
+    "Toys",
+    "Automotive",
+    "Health",
+    "Food",
 ]
 
 # Имена продуктов
 PRODUCT_NAMES = [
-    "Smartphone", "Laptop", "Headphones", "Camera", "Tablet",
-    "T-Shirt", "Jeans", "Shoes", "Jacket", "Dress",
-    "Novel", "Textbook", "Magazine", "Comic", "Dictionary",
-    "Chair", "Table", "Lamp", "Plant", "Tool",
-    "Ball", "Racket", "Bike", "Gym Equipment", "Running Shoes",
-    "Shampoo", "Perfume", "Makeup", "Skincare", "Hairbrush",
-    "Puzzle", "Board Game", "Doll", "Car Toy", "Building Blocks",
-    "Oil Filter", "Brake Pads", "Tire", "Battery", "Windshield Wipers",
-    "Vitamins", "Medicine", "Bandage", "Thermometer", "First Aid Kit",
-    "Coffee", "Tea", "Snacks", "Candy", "Beverages"
+    "Smartphone",
+    "Laptop",
+    "Headphones",
+    "Camera",
+    "Tablet",
+    "T-Shirt",
+    "Jeans",
+    "Shoes",
+    "Jacket",
+    "Dress",
+    "Novel",
+    "Textbook",
+    "Magazine",
+    "Comic",
+    "Dictionary",
+    "Chair",
+    "Table",
+    "Lamp",
+    "Plant",
+    "Tool",
+    "Ball",
+    "Racket",
+    "Bike",
+    "Gym Equipment",
+    "Running Shoes",
+    "Shampoo",
+    "Perfume",
+    "Makeup",
+    "Skincare",
+    "Hairbrush",
+    "Puzzle",
+    "Board Game",
+    "Doll",
+    "Car Toy",
+    "Building Blocks",
+    "Oil Filter",
+    "Brake Pads",
+    "Tire",
+    "Battery",
+    "Windshield Wipers",
+    "Vitamins",
+    "Medicine",
+    "Bandage",
+    "Thermometer",
+    "First Aid Kit",
+    "Coffee",
+    "Tea",
+    "Snacks",
+    "Candy",
+    "Beverages",
 ]
 
 # Фамилии для генерации email'ов
 LAST_NAMES = [
-    "Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller",
-    "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez",
-    "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin"
+    "Smith",
+    "Johnson",
+    "Williams",
+    "Brown",
+    "Jones",
+    "Garcia",
+    "Miller",
+    "Davis",
+    "Rodriguez",
+    "Martinez",
+    "Hernandez",
+    "Lopez",
+    "Gonzalez",
+    "Wilson",
+    "Anderson",
+    "Thomas",
+    "Taylor",
+    "Moore",
+    "Jackson",
+    "Martin",
 ]
 
 # Имена для генерации email'ов
 FIRST_NAMES = [
-    "James", "Mary", "John", "Patricia", "Robert", "Jennifer", "Michael",
-    "Linda", "William", "Elizabeth", "David", "Barbara", "Richard", "Susan",
-    "Joseph", "Jessica", "Thomas", "Sarah", "Christopher", "Karen"
+    "James",
+    "Mary",
+    "John",
+    "Patricia",
+    "Robert",
+    "Jennifer",
+    "Michael",
+    "Linda",
+    "William",
+    "Elizabeth",
+    "David",
+    "Barbara",
+    "Richard",
+    "Susan",
+    "Joseph",
+    "Jessica",
+    "Thomas",
+    "Sarah",
+    "Christopher",
+    "Karen",
 ]
 
 
@@ -70,7 +152,9 @@ class DataGenerator:
         """Генерирует случайное имя продукта"""
         category = random.choice(PRODUCT_CATEGORIES)
         name = random.choice(PRODUCT_NAMES)
-        variant = random.choice(["Pro", "Premium", "Basic", "Deluxe", "Standard", "Elite"])
+        variant = random.choice(
+            ["Pro", "Premium", "Basic", "Deluxe", "Standard", "Elite"]
+        )
         return f"{name} {variant} - {category}"
 
     def generate_email(self) -> str:
@@ -78,7 +162,13 @@ class DataGenerator:
         first_name = random.choice(FIRST_NAMES).lower()
         last_name = random.choice(LAST_NAMES).lower()
         number = random.randint(1, 999)
-        domains = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "example.com"]
+        domains = [
+            "gmail.com",
+            "yahoo.com",
+            "hotmail.com",
+            "outlook.com",
+            "example.com",
+        ]
         domain = random.choice(domains)
         return f"{first_name}.{last_name}{number}@{domain}"
 
@@ -86,9 +176,7 @@ class DataGenerator:
         """Создает продукт через API"""
         headers = {"X-Admin-Key": self.admin_key}
         response = await self.client.post(
-            f"{self.base_url}/admin/products",
-            json=product_data,
-            headers=headers
+            f"{self.base_url}/admin/products", json=product_data, headers=headers
         )
         response.raise_for_status()
         return response.json()
@@ -97,9 +185,7 @@ class DataGenerator:
         """Создает заказ через API"""
         headers = {"Idempotency-Key": f"gen_{uuid.uuid4()}"}
         response = await self.client.post(
-            f"{self.base_url}/orders/",
-            json=order_data,
-            headers=headers
+            f"{self.base_url}/orders/", json=order_data, headers=headers
         )
         response.raise_for_status()
         return response.json()
@@ -114,7 +200,7 @@ class DataGenerator:
                 "name": self.generate_product_name(),
                 "price": round(random.uniform(10.0, 1000.0), 2),
                 "stock": random.randint(1, 100),
-                "is_active": random.random() > 0.1  # 90% активных
+                "is_active": random.random() > 0.1,  # 90% активных
             }
 
             try:
@@ -153,15 +239,9 @@ class DataGenerator:
             order_items = []
             for product in selected_products:
                 quantity = random.randint(1, min(5, product.get("stock", 1)))
-                order_items.append({
-                    "product_id": product["id"],
-                    "quantity": quantity
-                })
+                order_items.append({"product_id": product["id"], "quantity": quantity})
 
-            order_data = {
-                "user_email": self.generate_email(),
-                "items": order_items
-            }
+            order_data = {"user_email": self.generate_email(), "items": order_items}
 
             try:
                 order = await self.create_order(order_data)
@@ -192,8 +272,13 @@ class DataGenerator:
             return {
                 "products": len(products_data.get("items", [])),
                 "orders": len(orders_data.get("items", [])),
-                "total_products_value": sum(p.get("price", 0) * p.get("stock", 0) for p in products_data.get("items", [])),
-                "total_orders_value": sum(o.get("items_total", 0) for o in orders_data.get("items", []))
+                "total_products_value": sum(
+                    p.get("price", 0) * p.get("stock", 0)
+                    for p in products_data.get("items", [])
+                ),
+                "total_orders_value": sum(
+                    o.get("items_total", 0) for o in orders_data.get("items", [])
+                ),
             }
         except Exception as e:
             print(f"❌ Ошибка получения статистики: {e}")

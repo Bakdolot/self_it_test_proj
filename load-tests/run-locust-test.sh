@@ -85,19 +85,19 @@ case $MODE in
         echo "🌐 Запуск Locust в Web UI режиме"
         echo "Откройте браузер: http://localhost:8089"
         echo ""
-        
+
         locust \
             -f locust-load-test.py \
             --host="$BASE_URL" \
             --web-host=0.0.0.0 \
             --web-port=8089
         ;;
-        
+
     "headless")
         echo "🎯 Запуск headless теста: $USERS пользователей на $RUN_TIME"
-        
+
         TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-        
+
         locust \
             -f locust-load-test.py \
             --host="$BASE_URL" \
@@ -110,12 +110,12 @@ case $MODE in
             --logfile "results/locust-$TIMESTAMP.log" \
             --loglevel INFO
         ;;
-        
+
     "master")
         echo "👑 Запуск Master node для распределенного тестирования"
         echo "Ожидание подключения Worker nodes..."
         echo ""
-        
+
         locust \
             -f locust-load-test.py \
             --host="$BASE_URL" \
@@ -124,23 +124,23 @@ case $MODE in
             --web-port=8089 \
             --expect-workers=2
         ;;
-        
+
     "worker")
         echo "👷 Запуск Worker node"
         MASTER_HOST=${6:-"127.0.0.1"}
         echo "Подключение к Master: $MASTER_HOST"
-        
+
         locust \
             -f locust-load-test.py \
             --worker \
             --master-host="$MASTER_HOST"
         ;;
-        
+
     "smoke")
         echo "💨 Запуск дымового теста: 10 пользователей на 1 минуту"
-        
+
         TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-        
+
         locust \
             -f locust-load-test.py \
             --host="$BASE_URL" \
@@ -151,17 +151,17 @@ case $MODE in
             --html "results/locust-smoke-$TIMESTAMP.html" \
             --csv "results/locust-smoke-$TIMESTAMP"
         ;;
-        
+
     "stress")
         echo "💥 Запуск стресс-теста: $USERS пользователей на $RUN_TIME"
-        
+
         # Увеличиваем параметры для стресс-теста
         STRESS_USERS=${USERS:-200}
         STRESS_SPAWN_RATE=${SPAWN_RATE:-20}
         STRESS_TIME=${RUN_TIME:-10m}
-        
+
         TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-        
+
         locust \
             -f locust-load-test.py \
             --host="$BASE_URL" \
@@ -174,7 +174,7 @@ case $MODE in
             --logfile "results/locust-stress-$TIMESTAMP.log" \
             --loglevel WARNING
         ;;
-        
+
     *)
         echo "❌ Неизвестный режим: $MODE"
         echo "Доступные режимы: web, headless, master, worker, smoke, stress"
